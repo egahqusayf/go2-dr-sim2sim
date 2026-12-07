@@ -1,0 +1,9 @@
+.venv-mujoco/
+third_party/
+logs/
+__pycache__/
+*.pt
+*.onnx
+
+# hasil antara build laporan
+report/*.html

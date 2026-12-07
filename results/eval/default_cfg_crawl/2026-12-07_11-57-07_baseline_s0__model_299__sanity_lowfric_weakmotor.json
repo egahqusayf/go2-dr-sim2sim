@@ -1,0 +1,22 @@
+{
+  "tag": "sanity_lowfric_weakmotor",
+  "checkpoint": "<IsaacLab>/logs/rsl_rl/unitree_go2_flat/2026-12-07_11-57-07_baseline_s0/model_299.pt",
+  "eval_seed": 12345,
+  "num_envs": 1024,
+  "params": {
+    "friction_static": 0.2,
+    "friction_dynamic": 0.15000000000000002,
+    "mass_scale": 1.0,
+    "motor_strength": 0.5,
+    "obs_noise": false,
+    "push": false
+  },
+  "robot_total_mass_kg": 15.019000053405762,
+  "lin_vel_err": 0.2831296920776367,
+  "yaw_rate_err": 0.2563743591308594,
+  "fall_rate": 0.1396484375,
+  "ep_len_s": 17.611738204956055,
+  "power_W": 171.75717163085938,
+  "cot": 2.267925500869751,
+  "eval_wall_s": 11.453569412231445
+}

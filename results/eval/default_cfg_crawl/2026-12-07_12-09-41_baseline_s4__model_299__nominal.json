@@ -1,0 +1,22 @@
+{
+  "tag": "nominal",
+  "checkpoint": "<IsaacLab>/logs/rsl_rl/unitree_go2_flat/2026-12-07_12-09-41_baseline_s4/model_299.pt",
+  "eval_seed": 12345,
+  "num_envs": 1024,
+  "params": {
+    "friction_static": 0.8,
+    "friction_dynamic": 0.6000000000000001,
+    "mass_scale": 1.0,
+    "motor_strength": 1.0,
+    "obs_noise": false,
+    "push": false
+  },
+  "robot_total_mass_kg": 15.019000053405762,
+  "lin_vel_err": 0.09288999438285828,
+  "yaw_rate_err": 0.09938890486955643,
+  "fall_rate": 0.0,
+  "ep_len_s": 20.0,
+  "power_W": 121.63926696777344,
+  "cot": 1.136099100112915,
+  "eval_wall_s": 10.265280723571777
+}

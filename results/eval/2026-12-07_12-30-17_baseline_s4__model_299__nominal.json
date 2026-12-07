@@ -1,0 +1,23 @@
+{
+  "tag": "nominal",
+  "checkpoint": "<IsaacLab>/logs/rsl_rl/p07_go2_flat/2026-12-07_12-30-17_baseline_s4/model_299.pt",
+  "eval_seed": 12345,
+  "num_envs": 1024,
+  "params": {
+    "friction_static": 0.8,
+    "friction_dynamic": 0.6000000000000001,
+    "mass_scale": 1.0,
+    "motor_strength": 1.0,
+    "obs_noise": false,
+    "push": false
+  },
+  "robot_total_mass_kg": 15.019000053405762,
+  "lin_vel_err": 0.10114693641662598,
+  "yaw_rate_err": 0.09702596813440323,
+  "fall_rate": 0.0146484375,
+  "ep_len_s": 19.835506439208984,
+  "power_W": 74.64729309082031,
+  "base_height": 0.2956649363040924,
+  "cot": 0.7198957800865173,
+  "eval_wall_s": 8.152438402175903
+}

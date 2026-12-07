@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go2 Sim-to-Sim DR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: studi kasus riset untuk portofolio, padat dan jujur seperti meja grafis koran
+   IDEA lembar uji simulator: lantai papan catur MuJoCo dan grid Isaac jadi bidang warna utama
+   PICTURE video tiga simulator berdampingan (toggle tanpa DR / lebar), lalu grafik jatuh OOD per level
+   COLOUR putih, tinta #10161d, biru lantai MuJoCo #17304a sebagai pita, seri: Isaac biru, matched oranye, menagerie hijau
+   TYPE Archivo lebar 112 berat 800 untuk judul + Archivo untuk teks
+   LAYOUT judul di atas lebar penuh, video lebar penuh di pita gelap, angka kunci satu baris; ponsel: tumpuk */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1218);--ink:light-dark(#10161d,#e9eef3);--ink2:light-dark(#55606b,#9fabb7);--rule:light-dark(#dfe4e9,#253140);--band:light-dark(#17304a,#0f2236);--panel:light-dark(#f4f7fa,#141c25);--isaac:light-dark(#1f6fd1,#5aa2f2);--matched:light-dark(#e2621f,#f58a4f);--menag:light-dark(#00916f,#2fc79e);--accent:light-dark(#e4002b,#ff5a6e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-variation-settings:"wdth" 112;font-weight:800;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,52px);max-width:22ch}
+h2{font-size:clamp(24px,3vw,32px);max-width:28ch}
+h3{font-size:18px;letter-spacing:-.01em}
+p{margin:0 0 12px;max-width:68ch}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+nav .wrap{display:flex;gap:4px 18px;align-items:center;padding:10px max(5vw,16px);flex-wrap:wrap}
+nav b{margin-right:auto;font-variation-settings:"wdth" 112}
+nav a{text-decoration:none;color:var(--ink2);font-size:14px;padding:6px 0}
+nav a:hover{color:var(--ink)}
+.lede{font-size:18px;color:var(--ink2);margin-top:16px;max-width:62ch}
+.meta{font-size:14px;color:var(--ink2);margin-top:14px}
+.hero{background:var(--band);color:#eef3f8;padding-top:22px;padding-bottom:28px}
+.tog{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tog span{font-size:14px;color:#b9c7d6;margin-right:4px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid #4d6784;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#eef3f8;color:#10161d;border-color:#eef3f8;font-weight:700}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lt button{border-color:var(--rule)}
+.lt button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vid{overflow-x:auto}
+.vid .in{min-width:760px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:14px;margin-bottom:6px}
+.cols div{padding-right:8px}
+.cols b{display:block;font-size:15px}
+.cols i{font-style:normal;color:#b9c7d6}
+video{display:block;width:100%;height:auto;border-radius:4px;background:#0a1520}
+.cap{font-size:14px;color:#b9c7d6;margin-top:10px;max-width:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:18px 28px;border-top:3px solid var(--ink);padding-top:16px}
+.kpi strong{display:block;font-size:clamp(28px,2.9vw,36px);font-variation-settings:"wdth" 112;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--ink2);display:block;margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start;margin-top:22px}
+.fig{position:relative;min-height:360px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:13px Archivo,sans-serif;fill:var(--ink2);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.side p{font-size:16px}
+.side h3{margin:4px 0 8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--ink2)}
+td.n{font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:8px 10px;border-radius:6px;opacity:0;transition:opacity .12s;white-space:nowrap;z-index:3}
+.alt{background:var(--panel)}
+.hm{display:grid;grid-template-columns:auto repeat(7,minmax(0,1fr));gap:2px;font-size:13px;max-width:560px}
+.hm div{display:grid;place-items:center;aspect-ratio:1.25;font-variant-numeric:tabular-nums;border-radius:3px}
+.hm .ax{aspect-ratio:auto;color:var(--ink2);padding:2px 6px}
+.hm .in{outline:2px dashed var(--accent);outline-offset:-2px}
+.hmwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:20px;align-items:start}
+.axl{font-size:13px;color:var(--ink2);margin-top:6px}
+.leg{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);margin-top:10px}
+.leg i{width:140px;height:10px;border-radius:2px;background:linear-gradient(90deg,#f3f7fc,#0b3d7a)}
+.bars{display:grid;gap:14px;margin-top:20px;max-width:880px}
+.brow{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:12px;align-items:center}
+.brow>b{font-weight:600;font-size:15px}
+.bt{display:grid;gap:3px}
+.bl{display:grid;grid-template-columns:minmax(0,1fr) 4.2em;align-items:center;gap:8px;font-size:13px}
+.track{position:relative;height:12px}
+.track::before{content:"";position:absolute;left:var(--z);top:-3px;bottom:-3px;border-left:1px solid var(--ink2)}
+.bar{position:absolute;top:0;height:12px;border-radius:2px}
+.bl span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.keys{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2)}
+.hyp{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:16px;margin-top:20px}
+.card{border:1px solid var(--rule);border-radius:8px;padding:18px;background:var(--bg)}
+.card .st{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;margin-bottom:10px}
+.no{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.part{background:color-mix(in srgb,var(--menag) 16%,transparent);color:var(--menag)}
+.card p{font-size:15px;margin:8px 0 0}
+.vid2{margin-top:18px;overflow-x:auto}
+.vid2 video{min-width:640px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:20px 36px;margin-top:18px}
+.grid3 h3{margin-bottom:6px}
+.grid3 p,.grid3 li{font-size:15px}
+ul{padding-left:20px;margin:0}
+li{margin-bottom:6px}
+.scroll{overflow-x:auto}
+footer{border-top:1px solid var(--rule);font-size:14px;color:var(--ink2)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
+@media(max-width:900px){.two,.hmwrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){nav a{display:none}.brow{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){.tip{transition:none}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b>Go2 · DR · Sim-to-Sim</b><a href="#hasil">Hasil</a><a href="#peta">Peta jatuh</a><a href="#parameter">Parameter</a><a href="#temuan">Temuan</a><a href="#metode">Metode</a><a href="#batas">Keterbatasan</a></div></nav>
+
+<header class="band" style="padding-bottom:22px"><div class="wrap">
+<h1>Domain randomization lebar membuat robot Go2 tetap berjalan di simulator yang belum pernah dilihatnya</h1>
+<p class="lede">32 policy lokomotif dilatih di Isaac Lab dengan empat lebar rentang randomisasi, lalu diuji di 71 kondisi fisika di Isaac Lab dan dua model MuJoCo. Makin lebar rentangnya, makin jarang robot jatuh di ketiga simulator, tanpa harga terukur di kondisi normal.</p>
+<p class="meta">Project 7 · Isaac Lab 3.0, MuJoCo 4.1, RSL-RL PPO · Desember 2026</p>
+</div></header>
+
+<section class="hero band"><div class="wrap">
+<div class="tog" role="group" aria-label="Pilih policy"><span>Policy yang diputar:</span><button id="vNone" aria-pressed="false">Tanpa DR</button><button id="vWide" aria-pressed="true">DR lebar</button></div>
+<div class="vid"><div class="in">
+<div class="cols"><div><b>Isaac Lab (PhysX)</b><i>simulator training</i></div><div><b>MuJoCo matched</b><i>parameter disamakan</i></div><div><b>MuJoCo menagerie</b><i>model Go2 asli, sendi beredaman</i></div></div>
+<video id="trio" src="media/trio_wide.mp4" poster="media/trio_wide.jpg" autoplay muted loop playsinline width="1920" height="360"></video>
+</div></div>
+<p class="cap" id="trioCap">Policy yang sama (seed 0), perintah lurus 0,6 m/s, mulai diam. Kamera MuJoCo dibuat mendekati kamera Isaac, tetapi tidak identik.</p>
+</div></section>
+
+<section class="band" style="padding-top:28px"><div class="wrap kpis" id="kpis"></div></section>
+
+<section class="band alt" id="hasil"><div class="wrap">
+<h2>Jatuh di kondisi asing turun monoton dengan lebar randomisasi, di ketiga simulator</h2>
+<div class="two">
+<div><div class="fig" id="lineFig"><svg id="line" role="img" aria-label="Persentase jatuh OOD per level DR di tiga simulator"></svg><div class="tip" id="tip"></div></div>
+<div class="keys" style="margin-top:8px"><span><i class="sw" style="background:var(--isaac)"></i>Isaac Lab (training)</span><span><i class="sw" style="background:var(--matched)"></i>MuJoCo matched</span><span><i class="sw" style="background:var(--menag)"></i>MuJoCo menagerie</span></div></div>
+<div class="side">
+<h3>Apa yang diukur</h3>
+<p>Jatuh OOD adalah rata-rata persentase episode jatuh (badan atau kepala menyentuh tanah) di 70 kondisi non-nominal: grid gesekan × massa, kekuatan motor, latensi, dan dorongan. Garis vertikal menunjukkan std antar 3 seed.</p>
+<h3>Harga di kondisi nominal</h3>
+<div class="scroll"><table id="nomTab"><thead><tr><th>level</th><th>error Isaac</th><th>jatuh matched</th></tr></thead><tbody></tbody></table></div>
+<p style="font-size:14px;color:var(--ink2);margin-top:10px">Error kecepatan "lebar" vs "sedang": +0,003 m/s (p = 0,50). Tidak signifikan.</p>
+</div></div>
+</div></section>
+
+<section class="band" id="peta"><div class="wrap">
+<h2>Di luar kotak training, policy tanpa DR runtuh di gesekan rendah dan tinggi</h2>
+<p class="lede" style="font-size:16px">Persentase jatuh per sel gesekan statis × pengali massa base, rata-rata 3 seed (5 untuk DR bawaan). Garis putus-putus menandai sel yang berada di dalam rentang training level tersebut.</p>
+<div class="hmwrap">
+<div>
+<div class="tog lt" role="group" aria-label="Simulator" id="hmSrc"></div>
+<div class="tog lt" role="group" aria-label="Level DR" id="hmLvl"></div>
+<div class="hm" id="hm" aria-live="polite"></div>
+<div class="axl">gesekan statis →, pengali massa base ↑</div>
+<div class="leg">0 %<i></i>100 % jatuh</div>
+</div>
+<div class="side" id="hmNote"></div>
+</div>
+</div></section>
+
+<section class="band alt" id="parameter"><div class="wrap">
+<h2>Massa dan gesekan paling menentukan, bukan latensi atau kekuatan motor</h2>
+<p class="lede" style="font-size:16px">Ablation leave-one-out: satu kelompok parameter dikembalikan ke nilai nominal pada level "lebar". Batang ke kanan berarti jatuh OOD naik, jadi kelompok itu penting.</p>
+<div class="bars" id="bars"></div>
+<p style="font-size:14px;color:var(--ink2);margin-top:14px">* p &lt; 0,05 (Welch, n = 3 seed). Isaac: gesekan p = 0,014, massa p = 0,006. Matched: gesekan p = 0,016, massa p = 0,038, latensi p = 0,008. Menagerie: massa p = 0,033.</p>
+</div></section>
+
+<section class="band" id="temuan"><div class="wrap">
+<h2>Temuan tak terduga: randomisasi latensi justru merugikan transfer</h2>
+<div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+<div>
+<p>Di MuJoCo menagerie, model Go2 asli dengan redaman dan gesekan sendi yang tidak pernah dirandomisasi, policy terbaik adalah <b>"lebar tanpa latensi"</b>: jatuh nominal 9,7 % vs 27,8 % untuk "lebar" (p = 0,12), dan error kecepatan 0,28 vs 0,40 m/s (p = 0,002).</p>
+<p>Hipotesis awal kami: policy yang dilatih dengan latensi bergerak lebih agresif. Pengukuran gaya kontrol tidak mendukungnya: policy "lebar" justru punya komponen aksi > 5 Hz yang lebih kecil (0,11 vs 0,16). Penyebabnya masih terbuka.</p>
+<p>Policy tanpa DR merosot ke depan dalam 1,3 detik. DR lebar menurunkan jatuh nominal dari 79 % ke 28 %, tetapi dinamika sendi yang tidak dimodelkan tetap menjadi gap terbesar.</p>
+</div>
+<div class="side"><div class="scroll"><table id="gapTab"><thead><tr><th>gap jatuh OOD (MuJoCo − Isaac)</th><th>matched</th><th>menagerie</th></tr></thead><tbody></tbody></table></div>
+<p style="font-size:14px;color:var(--ink2);margin-top:10px">Gap mengecil dengan DR lebih lebar: Spearman ρ = −0,56 (p = 0,058) di matched, −0,76 (p = 0,004) di menagerie. Korelasi jatuh OOD per checkpoint Isaac ↔ MuJoCo: r = 0,96 (matched) dan 0,78 (menagerie).</p></div>
+</div>
+<div class="vid2"><video src="media/fase3_menagerie_none_wide_nolat.mp4" poster="media/fase3_menagerie_none_wide_nolat.jpg" autoplay muted loop playsinline controls width="1200" height="300"></video></div>
+<p style="font-size:14px;color:var(--ink2);margin-top:8px">MuJoCo menagerie, gesekan 0,8, massa nominal. Kiri ke kanan: tanpa DR, lebar, lebar tanpa latensi (semua seed 0).</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>Status hipotesis</h2>
+<div class="hyp">
+<div class="card"><span class="st no">Tidak terbukti</span><h3>H1 · Randomisasi "sedang" memberi trade-off terbaik</h3><p>"Lebar" lebih tahan daripada "sedang" di Isaac (−8,0 poin, p = 0,034) dan MuJoCo matched (−9,0 poin, p = 0,019), tanpa harga nominal yang signifikan. Titik "terlalu lebar" belum tercapai.</p></div>
+<div class="card"><span class="st no">Tidak terbukti</span><h3>H2 · Latensi aktuator dan kekuatan motor paling penting</h3><p>Massa+COM dan gesekan paling penting di ketiga simulator. Kekuatan motor tidak signifikan di mana pun; latensi merugikan transfer ke matched (−3,2 poin, p = 0,008).</p></div>
+<div class="card"><span class="st part">Terbukti sebagian</span><h3>H3 · Gap sim-to-sim tetap ada, tetapi mengecil dengan DR</h3><p>Gap matched +4,6 poin (p &lt; 0,001), terkonsentrasi di gesekan ≥ 1,1 (+21 poin). Mengecil dengan DR lebih lebar. Gap terbesar justru berasal dari dinamika sendi, bukan kontak.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="metode"><div class="wrap">
+<h2>Metode: satu robot, empat lebar rentang, tiga simulator</h2>
+<div class="grid3">
+<div><h3>Training</h3><p>Unitree Go2 di lantai datar, perintah kecepatan (v_x, v_y, ω_z) ∈ [−1, 1]. PPO (RSL-RL 5.0), 4096 environment paralel, 1000 iterasi (±7 menit per run di RTX 5080). Aktuator DCMotor baru yang mengacak kekuatan motor dan latensi per environment.</p></div>
+<div><h3>Evaluasi</h3><p>71 kondisi × 24 perintah tetap = 1704 episode 20 detik per checkpoint, identik di ketiga simulator. Policy diekspor ke ONNX (selisih aksi ≤ 1,2·10⁻⁶) lalu dijalankan di MuJoCo dengan urutan sendi, observasi, dan aktuator yang sama.</p></div>
+<div><h3>Statistik</h3><p>3 seed per konfigurasi (5 untuk DR bawaan). Welch t antar metode dengan unit seed, paired t untuk gap per checkpoint, Spearman untuk tren. Total 32 policy: 4 level, 5 ablation, dan baseline.</p></div>
+</div>
+<div class="scroll" style="margin-top:24px"><table><thead><tr><th>kelompok</th><th>tanpa</th><th>sempit</th><th>sedang</th><th>lebar</th></tr></thead><tbody>
+<tr><td>gesekan statis</td><td>0,8</td><td>0,6–1,0</td><td>0,4–1,25</td><td>0,2–1,5</td></tr>
+<tr><td>massa base (× , offset COM)</td><td>1,0</td><td>0,9–1,1 · 2 cm</td><td>0,8–1,25 · 5 cm</td><td>0,6–1,6 · 8 cm</td></tr>
+<tr><td>kekuatan motor (× batas torsi)</td><td>1,0</td><td>0,9–1,1</td><td>0,8–1,2</td><td>0,6–1,4</td></tr>
+<tr><td>latensi aktuator</td><td>0</td><td>0–5 ms</td><td>0–15 ms</td><td>0–30 ms</td></tr>
+<tr><td>dorongan base tiap 10–15 s</td><td>–</td><td>±0,3 m/s</td><td>±0,5 m/s</td><td>±1,0 m/s</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band alt" id="batas"><div class="wrap">
+<h2>Keterbatasan</h2>
+<div class="grid3">
+<div><h3>Sim-to-sim bukan sim-to-real</h3><p>MuJoCo punya asumsi kontaknya sendiri. Sensor nyata, backlash, panas motor, dan permukaan tidak rata tidak dimodelkan; kecepatan base diambil dari simulator, bukan estimator.</p></div>
+<div><h3>Daya statistik rendah</h3><p>Dengan 3 seed, beberapa efek besar (latensi di menagerie, dorongan) tidak signifikan. Tidak ada koreksi multiple comparison untuk ±30 uji.</p></div>
+<div><h3>Cakupan sempit</h3><p>Satu robot, lantai datar. Rentang "lebar" belum cukup ekstrem untuk menemukan titik terlalu lebar; DR otomatis (DORAEMON) belum dicoba. Redaman sendi belum dirandomisasi.</p></div>
+</div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+<div><b style="color:var(--ink)">Referensi</b><br>Mittal et al. 2023, Orbit, IEEE RA-L · Ji et al. 2022, IEEE RA-L · Tiboni et al. 2023, DROPO, RAS · NVIDIA 2025, Isaac Lab, arXiv:2511.04831 · Tiboni et al. 2024, DORAEMON, ICLR</div>
+<div>Kode (MIT), laporan PDF 9 halaman, dan semua skrip angka: <a href="https://github.com/zonarobotdanai-tech/p07-dr-sim2sim">github.com/zonarobotdanai-tech/p07-dr-sim2sim</a>.<br>Model Go2 MuJoCo dari MuJoCo Menagerie (BSD-3-Clause).</div>
+</div></footer>
+
+<script src="data.js"></script>
+<script>
+{
+const D=window.P07;
+const SRC=[["isaac","Isaac Lab","--isaac"],["matched","MuJoCo matched","--matched"],["menagerie","MuJoCo menagerie","--menag"]];
+const LV=[["baseline","DR bawaan"],["none","tanpa DR"],["narrow","sempit"],["medium","sedang"],["wide","lebar"]];
+const LN=Object.fromEntries(LV);
+const f1=v=>v.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1});
+const f3=v=>v.toLocaleString("id-ID",{minimumFractionDigits:3,maximumFractionDigits:3});
+const L=(s,m)=>D.levels[s][m];
+
+/* video toggle */
+const trio=document.getElementById("trio"),bN=document.getElementById("vNone"),bW=document.getElementById("vWide"),cap=document.getElementById("trioCap");
+const setV=k=>{trio.src="media/trio_"+k+".mp4";trio.poster="media/trio_"+k+".jpg";trio.play?.().catch(()=>{});bN.setAttribute("aria-pressed",k==="none");bW.setAttribute("aria-pressed",k==="wide");
+cap.textContent=(k==="none"?"Tanpa DR: berjalan rapi di Isaac dan matched, tetapi merosot ke depan dalam 1,4 s di menagerie. ":"DR lebar: berjalan di ketiga simulator. ")+"Policy seed 0, perintah lurus 0,6 m/s, mulai diam. Kamera MuJoCo hanya mendekati kamera Isaac.";};
+bN.addEventListener("click",()=>setV("none"));bW.addEventListener("click",()=>setV("wide"));
+setV("wide");
+
+/* angka kunci */
+const k=[[f1(L("isaac","none").ood_fall[0])+" → "+f1(L("isaac","wide").ood_fall[0])+" %","jatuh OOD di Isaac Lab, tanpa DR → lebar"],
+[f1(L("matched","none").ood_fall[0])+" → "+f1(L("matched","wide").ood_fall[0])+" %","jatuh OOD setelah transfer ke MuJoCo matched"],
+[f1(L("menagerie","none").nom_fall[0])+" → "+f1(L("menagerie","wide").nom_fall[0])+" %","jatuh nominal di MuJoCo menagerie, model sendi berbeda"],
+["r = 0,96","korelasi ketahanan Isaac ↔ MuJoCo matched per checkpoint"]];
+document.getElementById("kpis").innerHTML=k.map(([a,b])=>`<div class="kpi"><strong>${a}</strong><span>${b}</span></div>`).join("");
+
+/* tabel nominal */
+document.querySelector("#nomTab tbody").innerHTML=LV.map(([m,n])=>`<tr><td>${n}</td><td class="n">${f3(L("isaac",m).nom_err[0])} m/s</td><td class="n">${f1(L("matched",m).nom_fall[0])} %</td></tr>`).join("");
+
+/* grafik garis */
+const svg=document.getElementById("line"),tip=document.getElementById("tip"),fig=document.getElementById("lineFig");
+const X=LV.slice(1);
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,nar=W<520,m={l:40,r:nar?14:130,t:14,b:34};
+const iw=W-m.l-m.r,ih=H-m.t-m.b,y=v=>m.t+ih*(1-v/80),x=i=>m.l+iw*(i+.5)/X.length;
+let s="",ends=[];for(let v=0;v<=80;v+=20)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${v}${v===80?" %":""}</text>`;
+X.forEach(([,n],i)=>s+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle">${n}</text>`);
+SRC.forEach(([sk,sn,c])=>{const p=X.map(([mk],i)=>[x(i),y(L(sk,mk).ood_fall[0]),L(sk,mk).ood_fall[1]]);
+s+=p.map(([a,b,e])=>`<line x1="${a}" x2="${a}" y1="${b-ih*e/80}" y2="${b+ih*e/80}" stroke="var(${c})" stroke-width="1.5"/>`).join("");
+s+=`<polyline points="${p.map(q=>q[0]+","+q[1]).join(" ")}" fill="none" stroke="var(${c})" stroke-width="2.5"/>`;
+s+=p.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="5" fill="var(${c})" stroke="var(--panel)" stroke-width="2"/>`).join("");
+if(!nar){const [a,b]=p[p.length-1];ends.push([b,a,sn.replace("MuJoCo ","")+" "+f1(L(sk,"wide").ood_fall[0])+" %"]);}});
+ends.sort((u,v)=>u[0]-v[0]);for(let i=1;i<ends.length;i++)if(ends[i][0]-ends[i-1][0]<16)ends[i][0]=ends[i-1][0]+16;
+s+=ends.map(([b,a,t])=>`<text x="${a+12}" y="${b+4}" style="fill:var(--ink);font-weight:600">${t}</text>`).join("");
+s+=`<text x="${m.l}" y="${m.t-2}" style="font-size:13px">jatuh OOD</text>`;
+X.forEach((_,i)=>s+=`<rect data-i="${i}" x="${x(i)-iw/X.length/2}" y="${m.t}" width="${iw/X.length}" height="${ih}" fill="transparent"/>`);
+svg.innerHTML=s;
+svg.querySelectorAll("rect[data-i]").forEach(r=>{r.addEventListener("pointerenter",()=>{const i=+r.dataset.i,mk=X[i][0];
+tip.innerHTML=`<b>${X[i][1]}</b><br>`+SRC.map(([sk,sn])=>`${sn}: ${f1(L(sk,mk).ood_fall[0])} ± ${f1(L(sk,mk).ood_fall[1])} %`).join("<br>");
+tip.style.opacity=1;const tx=Math.min(x(i)+12,W-tip.offsetWidth);tip.style.left=Math.max(0,tx)+"px";tip.style.top=m.t+"px";});
+r.addEventListener("pointerleave",()=>tip.style.opacity=0);});};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+/* heatmap */
+const R={baseline:[[0.8,0.8],[0.8,1.25]],none:[[0.8,0.8],[1,1]],narrow:[[0.6,1.0],[0.9,1.1]],medium:[[0.4,1.25],[0.8,1.25]],wide:[[0.2,1.5],[0.6,1.6]]};
+let hs="isaac",hl="none";
+const btns=(el,list,cur,set)=>{el.innerHTML=list.map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===cur}">${n}</button>`).join("");
+el.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{set(b.dataset.k);paint();}));};
+const col=v=>{const t=v/100;return `color-mix(in srgb,#0b3d7a ${Math.round(t*100)}%,#f3f7fc)`};
+const paint=()=>{btns(document.getElementById("hmSrc"),SRC.map(a=>a.slice(0,2)),hs,v=>hs=v);btns(document.getElementById("hmLvl"),LV,hl,v=>hl=v);
+const g=D.heat[hs][hl],fr=D.axes.friction,ma=D.axes.mass,[rf,rm]=R[hl];let h="";
+for(let r=ma.length-1;r>=0;r--){h+=`<div class="ax">${ma[r].toLocaleString("id-ID")}</div>`;
+fr.forEach((f,c)=>{const v=g[r][c],inr=f>=rf[0]&&f<=rf[1]&&ma[r]>=rm[0]&&ma[r]<=rm[1];
+h+=`<div class="${inr?"in":""}" style="background:${col(v)};color:${v>55?"#fff":"#10161d"}" title="gesekan ${f}, massa ×${ma[r]}: ${v} % jatuh">${v}</div>`;});}
+h+=`<div class="ax"></div>`+fr.map(f=>`<div class="ax">${f.toLocaleString("id-ID")}</div>`).join("");
+document.getElementById("hm").innerHTML=h;
+const lv=L(hs,hl),sn=SRC.find(a=>a[0]===hs)[1];
+const flat=g.flat(),worst=Math.max(...flat),zero=flat.filter(v=>v===0).length;
+document.getElementById("hmNote").innerHTML=`<h3>${sn} · ${LN[hl]}</h3><p>Jatuh OOD (70 kondisi): <b>${f1(lv.ood_fall[0])} ± ${f1(lv.ood_fall[1])} %</b>. Jatuh di kondisi nominal: ${f1(lv.nom_fall[0])} %.</p><p>${zero} dari 49 sel tanpa jatuh sama sekali; sel terburuk ${worst} %.</p><p style="font-size:14px;color:var(--ink2)">Coba bandingkan "tanpa DR" dan "lebar" di MuJoCo menagerie: model sendi yang berbeda menggeser seluruh peta, bukan hanya pinggirnya.</p>`;};
+paint();
+
+/* ablation */
+const G=[["friction","gesekan"],["mass","massa + COM"],["motor","kekuatan motor"],["latency","latensi"],["push","dorongan"]];
+const SIG={isaac:["friction","mass"],matched:["friction","mass","latency"],menagerie:["mass"]};
+const lo=-12,hi=20,pc=v=>(v-lo)/(hi-lo)*100;
+document.getElementById("bars").innerHTML=G.map(([g,n])=>`<div class="brow"><b>tanpa ${n}</b><div class="bt">${SRC.map(([sk,sn,c])=>{const v=D.ablation[sk][g],a=pc(Math.min(0,v)),w=Math.abs(pc(v)-pc(0));
+return `<div class="bl" title="${sn}"><div class="track" style="--z:${pc(0)}%"><div class="bar" style="left:${a}%;width:${w}%;background:var(${c})"></div></div><span>${v>0?"+":""}${f1(v)}${SIG[sk].includes(g)?"*":""}</span></div>`}).join("")}</div></div>`).join("")+
+`<div class="keys">${SRC.map(([,sn,c])=>`<span><i class="sw" style="background:var(${c})"></i>${sn}</span>`).join("")}<span>· nilai = Δ jatuh OOD (poin %) vs "lebar" lengkap</span></div>`;
+
+/* gap */
+const gp=m=>[L("matched",m).ood_fall[0]-L("isaac",m).ood_fall[0],L("menagerie",m).ood_fall[0]-L("isaac",m).ood_fall[0]];
+document.querySelector("#gapTab tbody").innerHTML=LV.slice(1).map(([m,n])=>{const [a,b]=gp(m);return `<tr><td>${n}</td><td class="n">+${f1(a)}</td><td class="n">+${f1(b)}</td></tr>`}).join("");
+}
+</script>
+</body>
+</html>
