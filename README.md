@@ -1,4 +1,4 @@
-# p07-dr-sim2sim
+# go2-dr-sim2sim
 
 Domain randomization skala besar di Isaac Lab + sim-to-sim transfer ke MuJoCo (Unitree Go2, velocity tracking).
 

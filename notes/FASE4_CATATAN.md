@@ -64,7 +64,7 @@ Penyebabnya terbuka, dan dicatat di laporan.
 |---|---|---|
 | Bagian 4 & 5 diganti hasil nyata, termasuk hipotesis yang tidak terbukti | ✅ | `LAPORAN_Project07.md/.pdf`, H1 & H2 ditulis tidak terbukti |
 | Setiap angka dari skrip di repo, dengan jumlah seed dan mean ± std | ✅ | angka laporan disalin dari `results/tables/fase3_sim2sim.md`, `fase2_grid_summary.md`, dan `fase4_hypotheses.md`; n disebut per tabel |
-| Repo publik dengan README, cara menjalankan ulang, versi library, lisensi | ✅ | https://github.com/zonarobotdanai-tech/p07-dr-sim2sim (publik), README + perintah per fase + versi + `LICENSE` (MIT) |
+| Repo publik dengan README, cara menjalankan ulang, versi library, lisensi | ✅ | https://github.com/egahqusayf/go2-dr-sim2sim (publik), README + perintah per fase + versi + `LICENSE` (MIT) |
 | Satu gambar utama + satu video/GIF demo | ✅ | `fase4_hero.png` + `fase4_isaac_vs_mujoco.gif`. GIF 11,8 MB; untuk web sebaiknya dikonversi ke MP4 (ffmpeg belum terpasang) |
 | Paragraf keterbatasan yang jujur | ✅ | Bagian 6 laporan |
 | Lisensi dataset dicek | ✅ | tidak memakai dataset; MuJoCo Menagerie Go2 = BSD-3-Clause, dicantumkan |
